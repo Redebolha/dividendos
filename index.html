@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dividendos">
+<meta name="description" content="Calendário de dividendos da carteira de investimentos">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Calendário de Dividendos</title>
+<style>
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --border:#30363d;--text:#e6edf3;--muted:#8b949e;
+  --green:#3fb950;--blue:#388bfd;--gold:#e3b341;--purple:#8957e5;--orange:#f0883e;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh}
+
+/* HEADER */
+.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.hdr-icon{font-size:22px;line-height:1}
+.hdr h1{font-size:15px;font-weight:600}
+.hdr-sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* TABS */
+.tabs{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;position:sticky;top:53px;z-index:90;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 18px;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);font-size:13px;white-space:nowrap;user-select:none;flex-shrink:0}
+.tab.active{color:var(--text);border-bottom-color:var(--blue)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 16px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:11px 10px;text-align:center}
+.stat-num{font-size:22px;font-weight:700;color:var(--blue)}
+.stat-num.g{color:var(--green)}.stat-num.o{color:var(--orange)}
+.stat-label{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* SECTION */
+.sec{display:none}.sec.active{display:block}
+.content{padding:14px 16px}
+
+/* INSTALL BANNER */
+.install-banner{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;display:none;align-items:center;gap:12px;flex-wrap:wrap}
+.install-banner p{font-size:12px;color:var(--muted);flex:1;min-width:140px}
+.install-btn{padding:6px 14px;background:var(--blue);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}
+.dismiss-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;padding:0 4px}
+
+/* FILTER BAR */
+.filter-bar{display:flex;flew-wrap:wrap;gap:7px;margin-bottom:14px}
+.fbtn{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;transition:all .15s;user-select:none}
+.fbtn:hover,.fbtn.active{background:var(--bg3);color:var(--text);border-color:#555}
+.fbtn.f-own.active{border-color:var(--green);color:var(--green)}
+.fbtn.f-add.active{border-color:var(--blue);color:var(--blue)}
+.fbtn.f-reit.active{border-color:var(--gold);color:var(--gold)}
+.fbtn.f-bought.active{border-color:var(--purple);color:var(--purple)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th{background:var(--bg3);color:var(--muted);text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--text)}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.data-row:hover td{background:rgba(255,255,255,.03)}
+tr.sec-row td{background:var(--bg3);color:var(--muted);font-size:11px;padding:5px 12px;border-top:1px solid var(--border)}
+
+/* TICKERS & BADGES */
+.tk{font-weight:700;font-size:13px}
+.tk.own{color:var(--green)}.tk.add{color:var(--blue)}.tk.reit{color:var(--gold)}.tk.etf{color:var(--purple)}
+.desc{font-size:10px;color:var(--muted);margin-top:1px}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500}
+.b-own{background:rgba(63,185,80,.1);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.b-add{background:rgba(56,139,253,.1);color:var(--blue);border:1px solid rgba(56,139,253,.3)}
+.b-bought{background:rgba(137,87,229,.1);color:#a371f7;border:1px solid rgba(137,87,229,.3)}
+
+.pill{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:500}
+.p-own{background:rgba(63,185,80,.12);color:var(--green)}
+.p-add{background:rgba(56,139,253,.12);color:var(--blue)}
+.p-reit{background:rgba(227,179,65,.12);color:var(--gold)}
+.p-etf{background:rgba(137,87,229,.12);color:var(--purple)}
+
+.btn-buy{padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;transition:all .15s;white-space:nowrap}
+.btn-buy:hover{border-color:var(--blue);color:var(--blue)}
+.btn-buy.bought{background:rgba(63,185,80,.1);border-color:var(--green);color:var(--green)}
+
+/* CALENDAR */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-nav h2{font-size:15px;font-weight:600;text-align:center}
+.nav-btn{padding:6px 14px;border:1px solid var(--border);background:var(--bg2);color:var(--text);border-radius:6px;cursor:pointer;font-size:13px}
+.nav-btn:hover{border-color:var(--blue)}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-label{text-align:center;font-size:10px;color:var(--muted);padding:3px 0;text-transform:uppercase}
+.cal-day{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:5px 4px;min-height:66px;cursor:default;transition:border-color .15s}
+.cal-day.has-div{cursor:pointer}.cal-day.has-div:hover{border-color:var(--blue)}
+.cal-day.empty{background:transparent;border-color:transparent}
+.cal-day.today{border-color:var(--blue)}
+.cal-day.today .cdn{color:var(--blue);font-weight:700}
+.cdn{font-size:11px;color:var(--muted)}
+.cal-tks{margin-top:3px;display:flex;flex-direction:column;gap:2px}
+.cal-tk{font-size:9px;padding:1px 3px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-tk.own{background:rgba(63,185,80,.15);color:var(--green)}
+.cal-tk.add{background:rgba(56,139,253,.15);color:#58a6ff}
+.cal-tk.reit{background:rgba(227,179,65,.15);color:var(--gold)}
+.cal-tk.etf{background:rgba(137,87,229,.15);color:#d2a8ff}
+.cal-more{font-size:9px;color:var(--muted)}
+
+/* WEEK CARDS */
+.week-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.wcard{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.wcard-hdr{background:var(--bg3);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.wcard-hdr h3{font-size:12px;font-weight:600;color:var(--muted)}
+.wcard-dy{font-size:13px;color:var(--green);font-weight:700}
+.wcard-body{padding:10px 14px}
+.wasset{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.wasset:last-of-type{border-bottom:none}
+.wasset-l{display:flex;align-items:center;gap:8px}
+.wasset-nm{font-weight:700;font-size:13px}
+.wasset-dy{font-size:12px;color:var(--green);font-weight:600}
+.wasset-day{font-size:10px;color:var(--muted)}
+.wcard-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:9px;padding-top:8px;border-top:1px solid var(--border)}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+@media(min-width:600px){.modal-bg{align-items:center}}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px 14px 0 0;padding:20px;width:100%;max-width:440px;max-height:80vh;overflow-y:auto}
+@media(min-width:600px){.modal{border-radius:14px}}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.modal-close{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;padding:0 2px}
+.masset{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
+.masset:last-child{border-bottom:none}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px 14px;font-size:11px}
+.lgnd{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.lgnd-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+/* RESPONSIVE */
+@media(max-width:580px){
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}
+  .stat-num{font-size:20px}
+  .cal-day{min-height:52px}
+  .cal-tk{display:none}
+  .cal-cnt{font-size:9px;color:var(--green);font-weight:700}
+  .week-cards{grid-template-columns:1fr}
+  .content{padding:12px}
+}
+@media(max-width:380px){
+  .tab{padding:8px 12px;font-size:12px}
+  .hdr h1{font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-icon">📅</div>
+  <div>
+    <h1>Calendário de Dividendos</h1>
+    <div class="hdr-sub" id="hdr-sub">Carregando...</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('cal',this)">🗓 Calendário</div>
+  <div class="tab" onclick="switchTab('tbl',this)">📋 Lista de Ativos</div>
+  <div class="tab" onclick="switchTab('wk',this)">📊 Por Semana</div>
+</div>
+
+<!-- STATS (always visible) -->
+<div class="stats">
+  <div class="stat"><div class="stat-num" id="s-total">27</div><div class="stat-label">Total Ativos</div></div>
+  <div class="stat"><div class="stat-num g" id="s-own">9</div><div class="stat-label">Na Carteira</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--blue)" id="s-add">18</div><div class="stat-label">Para Adicionar</div></div>
+  <div class="stat"><div class="stat-num o" id="s-days">~18</div><div class="stat-label">Dias Cobertos</div></div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="lgnd"><div class="lgnd-dot" style="background:var(--green)"></div>Na carteira</div>
+  <div class="lgnd"><div class="lgnd-dot" style="background:var(--blue)"></div>Para adicionar</div>
+  <div class="lgnd"><div class="lgnd-dot" style="background:var(--purple)"></div>Já comprei</div>
+  <div class="lgnd"><div class="lgnd-dot" style="background:var(--gold)"></div>REIT/EUA</div>
+  <div class="lgnd"><div class="lgnd-dot" style="background:var(--purple)"></div>ETF</div>
+</div>
+
+<!-- ========== CALENDÁRIO ========== -->
+<div id="sec-cal" class="sec active">
+<div class="content">
+
+  <!-- Install banner -->
+  <div class="install-banner" id="install-banner">
+    <p>📱 Instale como aplicativo no celular ou PC</p>
+    <div style="display:flex;gap:8px">
+      <button class="install-btn" onclick="installPWA()">Instalar App</button>
+      <button class="dismiss-btn" onclick="dismissInstall()">✕</button>
+    </div>
+  </div>
+
+  <div class="cal-nav">
+    <button class="nav-btn" onclick="prevMonth()">‹ Ant.</button>
+    <h2 id="cal-title"></h2>
+    <button class="nav-btn" onclick="nextMonth()">Próx. ›</button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+
+</div>
+</div>
+
+<!-- ========== LISTA DE ATIVOS ========== -->
+<div id="sec-tbl" class="sec">
+<div class="content">
+
+  <div class="filter-bar">
+    <button class="fbtn active" onclick="setFilter('all',this)">Todos (<span class="cnt-all">27</span>)</button>
+    <button class="fbtn f-own" onclick="setFilter('own',this)">✓ Carteira (<span class="cnt-own">9</span>)</button>
+    <button class="fbtn f-add" onclick="setFilter('add',this)">+ Adicionar (<span class="cnt-add">18</span>)</button>
+    <button class="fbtn f-reit" onclick="setFilter('reit',this)">🌎 EUA / ETF</button>
+    <button class="fbtn f-bought" onclick="setFilter('bought',this)">💰 Já Comprei (<span class="cnt-bought">0</span>)</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy(0)">Ticker ↕</th>
+          <th onclick="sortBy(1)">Tipo ↕</th>
+          <th onclick="sortBy(2)">Pagamento ↕</th>
+          <th onclick="sortBy(3)">DY Est. ↕</th>
+          <th>Status</th>
+          <th>Minha Carteira</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-body"></tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+
+<!-- ========== POR SEMANA ========== -->
+<div id="sec-wk" class="sec">
+<div class="content">
+  <div class="week-cards" id="week-cards"></div>
+</div>
+</div>
+
+<!-- MODAL detalhe do dia -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-title"></span>
+      <span class="modal-close" onclick="document.getElementById('modal-bg').classList.remove('open')">✕</span>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// DADOS — O (Realty) corrigido para status:'own' (já está na carteira)
+// =====================================================================
+const assets = [
+  // Semana 1 (dias 1-7)
+  {ticker:'RECR11',   kind:'FII CRI',          dayNum:5,  dayLabel:'~Dia 5',      dy:'~1,10%', desc:'Recebíveis imobiliários, papel',         status:'add', week:1, pillType:'p-add', tkClass:'add'},
+  {ticker:'HCTR11',   kind:'FII CRI',          dayNum:5,  dayLabel:'~Dia 5–6',    dy:'~1,50%', desc:'Alto rendimento, papel CRI',             status:'add', week:1, pillType:'p-add', tkClass:'add'},
+  // Semana 2 (dias 8-14)
+  {ticker:'NDIV11',   kind:'ETF Smart Beta',   dayNum:8,  dayLabel:'6º Dia Útil', dy:'~0,80%', desc:'Smart beta dividendos B3',               status:'add', week:2, pillType:'p-etf', tkClass:'etf'},
+  {ticker:'QQQI11',   kind:'ETF Call Coberta', dayNum:8,  dayLabel:'6º Dia Útil', dy:'~1,20%', desc:'Nasdaq 100 + prêmios de opções',         status:'add', week:2, pillType:'p-etf', tkClass:'etf'},
+  {ticker:'VGHF11',   kind:'FII FoF',          dayNum:8,  dayLabel:'~Dia 8',      dy:'~1,00%', desc:'Fundo de fundos imobiliário',            status:'add', week:2, pillType:'p-add', tkClass:'add'},
+  {ticker:'GARE11',   kind:'FII Tijolo',       dayNum:8,  dayLabel:'~Dia 8',      dy:'~0,90%', desc:'Renda urbana, imóveis comerciais',      status:'own', week:2, pillType:'p-own', tkClass:'own'},
+  {ticker:'TRXF11',   kind:'FII CRI',          dayNum:10, dayLabel:'~Dia 10 �12',  dy:'~1,00%', desc:'Recebíveis, Trixis',                     status:'own', week:2, pillType:'p-own', tkClass:'own'},
+  {ticker:'KNCR11',   kind:'FII CRI CDI',      dayNum:12, dayLabel:'~Dia 12–13',  dy:'~0,85%', desc:'Kinea, CDI+, muito líquido',             status:'add', week:2, pillType:'p-add', tkClass:'add'},
+  {ticker:'HGRU11',   kind:'FII Tijolo',       dayNum:13, dayLabel:'~Dia 13–14',  dy:'~0,75%', desc:'Varejo / supermercados',                 status:'add', week:2, pillType:'p-add', tkClass:'add'},
+  // Semana 3 (dias 15-21)
+  {ticker:'MXRF11',   kind:'FII CRI',          dayNum:15, dayLabel:'~Dia 15',     dy:'~0,95%', desc:'Maxi Renda, papel diversificado',        status:'own', week:3, pillType:'p-own', tkClass:'own'},
+  {ticker:'KNRI11',   kind:'FII Misto',        dayNum:15, dayLabel:'~Dia 14–15',  dy:'~0,65%', desc:'Kinea, tijolo + papel',                  status:'own', week:3, pillType:'p-own', tkClass:'own'},
+  {ticker:'O (Realty)',kind:'REIT EUA',         dayNum:15, dayLabel:'~Dia 15',     dy:'~0,32%', desc:'Triple net, 650+ inquilinos',            status:'own', week:3, pillType:'p-reit',tkClass:'reit'},
+  {ticker:'ITUB4',    kind:'Ação JCP Mensal',  dayNum:17, dayLabel:'~Dia 15–18',  dy:'~0,50%', desc:'Itaú, JCP mensais consistentes',         status:'own', week:3, pillType:'p-own', tkClass:'own'},
+  {ticker:'VIVT3',    kind:'Ação Mensal',      dayNum:17, dayLabel:'~Dia 16–20',  dy:'~0,60%', desc:'Vivo/Telefónica, pagamentos mensais',    status:'own', week:3, pillType:'p-own', tkClass:'own'},
+  {ticker:'VGIP11',   kind:'FII CRI IPCA',     dayNum:18, dayLabel:'~Dia 18',     dy:'~1,10%', desc:'Vinci, IPCA+, inflação protegida',       status:'add', week:3, pillType:'p-add', tkClass:'add'},
+  {ticker:'VGIR11',   kind:'FII CRI CDI',      dayNum:18, dayLabel:'~Dia 18',     dy:'~0,90%', desc:'Vinci, CDI+, Selic protegida',            status:'add', week:3, pillType:'p-add', tkClass:'add'},
+  {ticker:'BBDJ4',    kind:'Ação JCP Mensal',  dayNum:19, dayLabel:'~Dia 19–20',  dy:'~0,40%', desc:'Bradesco, JCP mensais',                  status:'add', week:3, pillType:'p-add', tkClass:'add'},
+  {ticker:'HFOF11',   kind:'FII FoF',          dayNum:20, dayLabel:'~Dia 20',     dy:'~0,80%', desc:'Hedge FoF, fundo de fundos',             status:'add', week:3, pillType:'p-add', tkClass:'add'},
+  // Semana 4 (dias 22-28)
+  {ticker:'RZAT11',   kind:'FII Agro CRI',     dayNum:22, dayLabel:'~Dia 22',     dy:'~1,00%', desc:'Riza Agro, agronegó cio',                 status:'add', week:4, pillType:'p-add', tkClass:'add'},
+  {ticker:'BTLG11',   kind:'FII Logística',    dayNum:25, dayLabel:'~Dia 25',     dy:'~0,70%', desc:'BTG Logística, galiões prime',           status:'own', week:4, pillType:'p-own', tkClass:'own'},
+  {ticker:'XPML11',   kind:'FII Shopping',     dayNum:25, dayLabel:'~Dia 25',     dy:'~0,75%', desc:'XP Malls, shoppings premium',            status:'own', week:4, pillType:'p-own', tkClass:'own'},
+  {ticker:'HSML11',   kind:'FII Shopping',     dayNum:26, dayLabel:'~Dia 25–26',  dy:'~0,70%', desc:'HSI Malls, complementa XPML11w',          status:'add', week:4, pillType:'p-add', tkClass:'add'},
+  {ticker:'HGLG11',   kind:'FII Logística',    dayNum:28, dayLabel:'~Dia 28',     dy:'~0,65%', desc:'CSHG Logística, alta qualidade',         status:'add', week:4, pillType:'p-add', tkClass:'add'},
+  {ticker:'IRDM11',   kind:'FII CRI',          dayNum:28, dayLabel:'~Dia 28',     dy:'~1,00%', desc:'Iridium, papel diversificado',           status:'add', week:4, pillType:'p-add', tkClass:'add'},
+  // Fim do mês
+  {ticker:'BCFF11',   kind:'FII FoF',          dayNum:30, dayLabel:'~Dia 30',     dy:'~0,75%', desc:'BTG FoF, fundo de fundos',               status:'add', week:5, pillType:'p-add', tkClass:'add'},
+  {ticker:'LVBI11',   kind:'FII Logística',    dayNum:30, dayLabel:'~Dia 30',     dy:'~0,65%', desc:'VBI Logística, galiões SP',              status:'add', week:5, pillType:'p-add', tkClass:'add'},
+  {ticker:'RBRP11',   kind:'FII CRI',          dayNum:30, dayLabel:'~Dia 30',     dy:'~0,80%', desc:'RBR Recebíveis',                         status:'add', week:5, pillType:'p-add', tkClass:'add'},
+];
+
+const weeks = [
+  {num:1, label:'Semana 1 — Dias 1 a 7'},
+  {num:2, label:'Semana 2 — Dias 8 a 14'},
+  {num:3, label:'Semana 3 — Dias 15 a 21'},
+  {num:4, label:'Semana 4 — Dias 22 a 28'},
+  {num:5, label:'Final do Mês — Dias 29+'},
+];
+
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+// =====================================================================
+// ESTADO
+// =====================================================================
+let filter = 'all';
+let sortCol = -1;
+let sortAsc = true;
+let curMonth = new Date().getMonth();
+let curYear = new Date().getFullYear();
+let comprado = {};
+let deferredPrompt = null;
+
+try {comprado = JSON.parse(localStorage.getItem('div-comprado') || '{}');} catch(e) {}
+
+// =====================================================================
+// PWA INSTALL
+// =====================================================================
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('install-dismissed')) {
+    document.getElementById('install-banner').style.display = 'flex';
+  }
+});
+
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+
+function dismissInstall() {
+  localStorage.setItem('install-dismissed', '1');
+  document.getElementById('install-banner').style.display = 'none';
+}
+
+// =====================================================================
+// HELPERS
+// =====================================================================
+function effStatus(a) {return comprado[a.ticker] ? 'own' : a.status;}
+function effClass(a) {return comprado[a.ticker] ? 'own' : a.tkClass;}
+function parseDY(dy) {return parseFloat(dy.replace('~','').replace('%','').replace(',','.'));}
+
+// =====================================================================
+// STATS
+// =====================================================================
+function updateStats() {
+  const ownN = assets.filter(a => effStatus(a) === 'own').length;
+  const addN = assets.filter(a => effStatus(a) === 'add').length;
+  const boughtN = Object.keys(comprado).length;
+  const days = [...new Set(assets.map(a => a.dayNum))].length;
+
+  document.getElementById('s-total').textContent = assets.length;
+  document.getElementById('s-own').textContent = ownN;
+  document.getElementById('s-add').textContent = addN;
+  document.getElementById('s-days').textContent = '~' + days;
+  document.getElementById('hdr-sub').textContent = `${assets.length} ativos · ${ownN} na carteira B· ${days} dias cobertos`;
+
+  document.querySelectorAll('.cnt-all').forEach(e => e.textContent = assets.length);
+  document.querySelectorAll('.cnt-own').forEach(e => e.textContent = ownN);
+  document.querySelectorAll('.cnt-add').forEach(e => e.textContent = addN);
+  document.querySelectorAll('.cnt-bought').forEach(e => e.textContent = boughtN);
+}
+
+// =====================================================================
+// TABS
+// =====================================================================
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+}
+
+// =====================================================================
+// TABLE
+// =====================================================================
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else {sortCol = col; sortAsc = true;}
+  renderTable();
+}
+
+function rowHtml(a) {
+  const es = effStatus(a);
+  const ec = effClass(a);
+  const isBought = !!comprado[a.ticker];
+  const isOrigOwn = a.status === 'own';
+
+  let badge;
+  if (es === 'own') {
+    badge = isBought
+      ? `<span class="badge b-bought">💰 Já Comprei</span>`
+      : `<span class="badge b-own">✓ Na Carteira</span>`;
+  } else {
+    badge = `<span class="badge b-add">+ Adicionar</span>`;
+  }
+
+  const buyBtn = isOrigOwn ? '' :
+    `<button class="btn-buy${isBought?' bought':''}" onclick="toggleComprado('${a.ticker.replace(/'/g,"\\'")}')">
+      ${isBought ? '✓ Comprei' : 'Marcar Compra'}
+     </button>`;
+
+  return `<tr class="data-row">
+    <td>
+      <span class="tk ${ec}">${a.ticker}</span>
+      <div class="desc">${a.desc}</div>
+    </td>
+    <td><span class="pill ${a.pillType}">${a.kind}</span></td>
+    <td style="font-size:12px;color:var(--muted)">${a.dayLabel}</td>
+    <td style="color:var(--green);font-weight:700">${a.dy}</td>
+    <td>${badge}</td>
+    <td>${buyBtn}</td>
+  </tr>`;
+}
+
+function renderTable() {
+  updateStats();
+  let data = [...assets];
+
+  switch (filter) {
+    case 'own': data = data.filter(a => effStatus(a) === 'own'); break;
+    case 'add': data = data.filter(a => effStatus(a) === 'add'); break;
+    case 'reit': data = data.filter(a => a.tkClass === 'reit' || a.tkClass === 'etf'); break;
+    case 'bought': data = data.filter(a => !!comprado[a.ticker]); break;
+  }
+
+  let html = '';
+
+  if (sortCol >= 0) {
+    data.sort((a, b) => {
+      let va, vb;
+      if (sortCol === 0) {va = a.ticker; vb = b.ticker;}
+      else if (sortCol === 1) {va = a.kind; vb = b.kind;}
+      else if (sortCol === 2) {va = a.dayNum; vb = b.dayNum;}
+      else {va = parseDY(a.dy); vb = parseDY(b.dy);}
+      if (va < vb) return sortAsc ? -1 : 1;
+      if (va > vb) return sortAsc ? 1 : -1;
+      return 0;
+    });
+    data.forEach(a => {html += rowHtml(a);});
+  } else {
+    weeks.forEach(w => {
+      const rows = data.filter(a => a.week === w.num);
+      if (!rows.length) return;
+      html += `<tr class="sec-row"><td colspan="6">📅 ${w.label}</td></tr>`;
+      rows.forEach(a => {html += rowHtml(a);});
+    });
+  }
+
+  document.getElementById('tbl-body').innerHTML = html;
+}
+
+function toggleComprado(ticker) {
+  if (comprado[ticker]) delete comprado[ticker];
+  else comprado[ticker] = true;
+  localStorage.setItem('div-comprado', JSON.stringify(comprado));
+  renderTable();
+  renderCal();
+  renderWeeks();
+}
+
+// =====================================================================
+// CALENDARIO
+// =====================================================================
+function prevMonth() {
+  curMonth--;
+  if (curMonth < 0) {curMonth = 11; curYear--;}
+  renderCal();
+}
+
+function nextMonth() {
+  curMonth++;
+  if (curMonth > 11) {curMonth = 0; curYear++;}
+  renderCal();
+}
+
+function renderCal() {
+  document.getElementById('cal-title').textContent = MONTHS[curMonth] + ' ' + curYear;
+
+  const firstWday = new Date(curYear, curMonth, 1).getDay();
+  const totalDays = new Date(curYear, curMonth + 1, 0).getDate();
+  const today = new Date();
+
+  let html = DAYS.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+
+  for (let i = 0; i < firstWday; i++) html += `<div class="cal-day empty"></div>`;
+
+  for (let d = 1; d <= totalDays; d++) {
+    const isToday = curYear === today.getFullYear() && curMonth === today.getMonth() && d === today.getDate();
+    const dayAssets = assets.filter(a => a.dayNum === d);
+    const hasDiv = dayAssets.length > 0;
+
+    let inner = `<div class="cdn">${d}</div><div class="cal-tks">`;
+
+    if (hasDiv) {
+      const show = dayAssets.slice(0, 3);
+      show.forEach(a => {
+        const c = effClass(a);
+        inner += `<div class="cal-tk ${c}">${a.ticker}</div>`;
+      });
+      if (dayAssets.length > 3)
+        inner += `<div class="cal-more">+${dayAssets.length - 3} mais</div>`;
+    }
+
+    inner += '</div>';
+
+    const cls = `cal-day${isToday?' today':''}${hasDiv?' has-div':''}`;
+    const click = hasDiv ? `onclick="showDayModal(${d})"` : '';
+    html += `<div class="${cls}" ${click}>${inner}</div>`;
+  }
+
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function showDayModal(day) {
+  const list = assets.filter(a => a.dayNum === day);
+  if (!list.length) return;
+
+  document.getElementById('modal-title').textContent = `Dia ${day} · ${list.length} ativo(s)`;
+
+  const html = list.map(a => `
+    <div class="masset">
+      <div>
+        <span class="tk ${a.tkClass}" style="font-size:14px">${a.ticker}</span>
+        <div class="desc">${a.kind}</div>
+        <div class="desc">${a.desc}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="color:var(--green);font-weight:700">${a.dy}</div>
+        <div class="desc">${a.dayLabel}</div>
+        ${effStatus(a)==='own'
+          ? `<div style="font-size:10px;color:var(--green);margin-top:3px">✓ Na Carteira</div>`
+          : `<div style="font-size:10px;color:var(--blue);margin-top:3px">+ Adicionar</div>`}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-bg'))
+    document.getElementById('modal-bg').classList.remove('open');
+}
+
+// =====================================================================
+// POR SEMANA
+// =====================================================================
+function renderWeeks() {
+  const html = weeks.map(w => {
+    const wAssets = assets.filter(a => a.week === w.num);
+    if (!wAssets.length) return '';
+
+    const avg = wAssets.reduce((s, a) => s + parseDY(a.dy), 0) / wAssets.length;
+    const ownN = wAssets.filter(a => effStatus(a) === 'own').length;
+    const addN = wAssets.filter(a => effStatus(a) === 'add').length;
+
+    const rows = wAssets.map(a => {
+      const isBought = !!comprado[a.ticker];
+      const ec = effClass(a);
+      const statusHtml = effStatus(a) === 'own'
+        ? (isBought
+            ? `<span style="font-size:10px;color:#a371f7">💰 Comprei</span>`
+            : `<span style="font-size:10px;color:var(--green)">✓ Carteira</span>`)
+        : `<span style="font-size:10px;color:var(--muted)">+ Adicionar</span>`;
+
+      return `<div class="wasset">
+        <div class="wasset-l">
+          <span class="wasset-nm tk ${ec}">${a.ticker}</span>
+          ${statusHtml}
+        </div>
+        <div style="text-align:right">
+          <div class="wasset-dy">${a.dy}</div>
+          <div class="wasset-day">${a.dayLabel}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="wcard">
+      <div class="wcard-hdr">
+        <h3>📅 ${w.label}</h3>
+        <span class="wcard-dy">DY ~${avg.toFixed(2).replace('.',',')}%</span>
+      </div>
+      <div class="wcard-body">
+        ${rows}
+        <div class="wcard-foot">
+          <span>✓ ${ownN} na carteira</span>
+          <span>+ ${addN} para adicionar</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('week-cards').innerHTML = html;
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+updateStats();
+renderCal();
+renderTable();
+renderWeeks();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
